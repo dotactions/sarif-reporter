@@ -19,7 +19,7 @@ concurrency:
 
 jobs:
   audit:
-    uses: dotactions/security/.github/workflows/trivy-audit.yml@02c4f51cc52359c5eedce9e310760ec150748f12 # v0.3.0
+    uses: dotactions/security/.github/workflows/trivy-audit.yml@2e38cca25699f48d616fd4b6105bb5c658ca8651 # v0.3.1
     permissions:
       contents: read
       pull-requests: write
