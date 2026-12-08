@@ -56,6 +56,12 @@ test("long description: cut and linked in the comment, whole in the summary", ()
     assert.ok(!summary.includes("Full report in the workflow run"));
 });
 
+test("findings are expanded in the summary only", () => {
+    const { comment, summary } = report(["short"]);
+    assert.ok(summary.includes("<details open>"));
+    assert.ok(comment.includes("<details>"));
+});
+
 test("a cut without spaces does not split a surrogate pair", () => {
     const { comment } = report([`${"x".repeat(149)}😀tail`]);
     assert.ok(comment.includes(`| ${"x".repeat(149)}… |`));

@@ -126,7 +126,10 @@ async function run(): Promise<void> {
                 ? `[Full report in the workflow run](${runUrl})`
                 : "";
         md += findingsTable(findings, maxComment, truncate, link);
-        summaryMd += findingsTable(findings, maxSummary, (m) => m);
+        summaryMd += findingsTable(findings, maxSummary, (m) => m).replace(
+            "<details>",
+            "<details open>",
+        );
     }
     md += footer;
     summaryMd += footer;
