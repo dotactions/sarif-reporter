@@ -3,27 +3,12 @@ import path from "node:path";
 import * as core from "@actions/core";
 import type { Log as SarifLog } from "sarif";
 import { upsertPrComment } from "./comment.js";
-
-interface Finding {
-    ruleId: string;
-    level: "error" | "warning" | "note";
-    file: string;
-    line: number;
-    message: string;
-}
+import { findingsTable, truncate, type Finding } from "./report.js";
 
 interface GitHubIssue {
     number: number;
     body?: string;
     pull_request?: unknown;
-}
-
-function escapeTableCell(val: unknown): string {
-    return String(val ?? "")
-        .replace(/\r?\n|\r/g, " ")
-        .replace(/\|/g, "\\|")
-        .replace(/</g, "&lt;")
-        .replace(/>/g, "&gt;");
 }
 
 async function run(): Promise<void> {
@@ -96,7 +81,7 @@ async function run(): Promise<void> {
                 level: normalizedLevel,
                 file: fileUri,
                 line,
-                message: message.replace(/\r?\n|\r/g, " ").slice(0, 150),
+                message: message.replace(/\r?\n|\r/g, " "),
             });
         }
     }
@@ -114,30 +99,6 @@ async function run(): Promise<void> {
     md += `### ${title}: ${total === 0 ? "Passed ✅" : `${total} issue${total === 1 ? "" : "s"} detected ⚠️ (🔴 ${counts.error} · 🟡 ${counts.warning} · 🟢 ${counts.note})`}\n\n`;
     md += `![${badgeLabel}](${badgeUrl})\n\n`;
 
-    if (total === 0) {
-        md += `> ✅ No security vulnerabilities or policy violations detected.\n`;
-    } else {
-        const maxDisplay = 25;
-        const displayed = findings.slice(0, maxDisplay);
-        md += `<details>\n<summary><b>View Findings (${displayed.length}${total > maxDisplay ? ` of ${total}` : ""})</b></summary>\n\n`;
-        md += `| Severity | Location | Rule | Description |\n| :--- | :--- | :--- | :--- |\n`;
-
-        for (const f of displayed) {
-            const icon =
-                f.level === "error"
-                    ? "🔴 Error"
-                    : f.level === "note"
-                      ? "🟢 Note"
-                      : "🟡 Warning";
-            md += `| ${icon} | \`${escapeTableCell(f.file)}:${f.line}\` | \`${escapeTableCell(f.ruleId)}\` | ${escapeTableCell(f.message)} |\n`;
-        }
-
-        if (total > maxDisplay) {
-            md += `\n*...and ${total - maxDisplay} more findings. Check the workflow run artifacts for the full report.*\n`;
-        }
-        md += `\n</details>\n`;
-    }
-
     const repo = process.env.GITHUB_REPOSITORY;
     const runUrl =
         process.env.GITHUB_SERVER_URL && repo && process.env.GITHUB_RUN_ID
@@ -146,12 +107,34 @@ async function run(): Promise<void> {
     // why: the name lands inside link text and italics, where ] * _ ` would break the markdown
     const runLabel = `${process.env.GITHUB_WORKFLOW?.replace(/[\\[\]*_`]/g, "\\$&") || "run"} #${process.env.GITHUB_RUN_NUMBER || process.env.GITHUB_RUN_ID}`;
     const updatedAt = `${new Date().toISOString().slice(0, 16).replace("T", " ")} UTC`;
-    md += `\n*Updated ${updatedAt}${runUrl ? ` by [${runLabel}](${runUrl})` : ""}*\n`;
+    const footer = `\n*Updated ${updatedAt}${runUrl ? ` by [${runLabel}](${runUrl})` : ""}*\n`;
+
+    let summaryMd = md;
+    if (total === 0) {
+        const passed = `> ✅ No security vulnerabilities or policy violations detected.\n`;
+        md += passed;
+        summaryMd += passed;
+    } else {
+        const maxComment = 25;
+        // ponytail: GitHub drops a step summary over 1 MiB; cap by bytes if 1000 long messages ever exceed it.
+        const maxSummary = 1000;
+        const isCut =
+            total > maxComment ||
+            findings.some((f) => truncate(f.message) !== f.message);
+        const link =
+            isCut && runUrl
+                ? `[Full report in the workflow run](${runUrl})`
+                : "";
+        md += findingsTable(findings, maxComment, truncate, link);
+        summaryMd += findingsTable(findings, maxSummary, (m) => m);
+    }
+    md += footer;
+    summaryMd += footer;
 
     const reportFile = path.resolve(process.cwd(), `${commentTag}-summary.md`);
     fs.writeFileSync(reportFile, md, "utf8");
 
-    await core.summary.addRaw(md).write();
+    await core.summary.addRaw(summaryMd).write();
     core.setOutput("total-findings", total);
     core.setOutput("report-file", reportFile);
 

@@ -4,7 +4,7 @@ Turns any SARIF file (Trivy, Semgrep, CodeQL, Grype, …) into readable feedback
 
 - **Tracking issue for scheduled scans**: with `manage-issue`, one issue is opened when findings appear, updated while they persist, and closed when they're gone. Nightly scans have no PR to comment on; this is where their results go. It only acts on `schedule`, `push` and `workflow_dispatch` runs on the default branch (anything else logs a warning and skips), finds its issue by a hidden marker derived from `comment-tag` (removing the label doesn't orphan it), and fails the step if a GitHub API call fails.
 - **Sticky PR comment**: one comment per `comment-tag`, updated in place on every push. Turn it off with `post-comment: "false"` (e.g. for test or matrix runs) and keep the job summary.
-- **Job summary** with a shields.io badge and a findings table.
+- **Job summary** with a shields.io badge and the full findings table (up to 1000 findings). The PR comment and issue show the first 25, with descriptions cut at about 150 characters and a link to the workflow run for the rest.
 - Optionally **fails the job** on findings.
 
 ## Usage
