@@ -30,6 +30,10 @@ concurrency:
 jobs:
   test-security-report:
     runs-on: ubuntu-latest
+    # why: to show the updated comment with a fake fixture
+    permissions:
+      contents: read
+      pull-requests: write
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
@@ -43,6 +47,7 @@ jobs:
           title: "Clean Security Report"
           sarif-file: "tests/fixtures/clean.sarif"
           comment-tag: "test-clean"
+          post-comment: "false"
           fail-on-findings: "true"
 
       - name: Assert clean outputs
@@ -123,4 +128,5 @@ jobs:
         with:
           sarif-file: "tests/fixtures/dirty.sarif"
           comment-tag: "test-guard"
+          post-comment: "false"
           manage-issue: "true"

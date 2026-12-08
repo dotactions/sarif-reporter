@@ -24,7 +24,7 @@
         {
           "ruleId": "CVE-2026-0001",
           "level": "error",
-          "message": { "text": "Critical vulnerability detected in dependency" },
+          "message": { "text": "Critical vulnerability detected in dependency. This mock description is deliberately longer than the comment limit so the pull request preview shows a cut description. Only the job summary shows this final sentence." },
           "locations": [
             {
               "physicalLocation": {
