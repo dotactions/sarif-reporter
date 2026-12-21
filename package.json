@@ -12,9 +12,9 @@
     },
     "devDependencies": {
         "@actions/core": "^3.0.1",
-        "@types/node": "^26.6.11",
+        "@types/node": "^26.6.12",
         "@types/sarif": "^2.1.7",
-        "prettier": "^3.10.2",
+        "prettier": "^3.10.3",
         "tsup": "^9.0.0",
         "typescript": "^7.0.2"
     }
