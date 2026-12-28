@@ -16,6 +16,6 @@
         "@types/sarif": "^2.1.7",
         "prettier": "^3.10.3",
         "tsup": "^9.0.0",
-        "typescript": "^7.0.2"
+        "typescript": "^7.1.2"
     }
 }
